@@ -1,29 +1,48 @@
 package com.ias.seguros.cotizador.dominio.model.vehicle;
 
-import com.ias.seguros.cotizador.dominio.exception.BusinessRuleViolationException;
 import com.ias.seguros.cotizador.dominio.exception.RequiredFieldException;
+import com.ias.seguros.cotizador.dominio.model.vehicle.type.Line;
+import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
+import com.ias.seguros.cotizador.dominio.model.vehicle.valueobject.ModelYear;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class VehicleTest {
+    private final String licencePlate = "ABC123";
+    private final String brand = "Toyota";
+    private final Line line = Line.AUTOMOVILES;
+    private final ModelYear modelYear = new ModelYear(2024);
+    private final BigDecimal comercialValue = new BigDecimal(80000000);
+    private final UsageType usageType = UsageType.PARTICULAR;
+
     @Test
     @DisplayName("Should create vehicle when all attributes are valid")
     void shouldCreateVehicleWhenAllAttributesAreValid() {
 
         Vehicle vehicle = new Vehicle(
-                "ABC123",
-                "Toyota",
-                2024
+                licencePlate,
+                brand,
+                line,
+                modelYear,
+                comercialValue,
+                usageType
+
         );
 
-        assertEquals("ABC123", vehicle.licencePlate());
-        assertEquals("Toyota", vehicle.brand());
-        assertEquals(2024, vehicle.model());
+        assertEquals(licencePlate, vehicle.licencePlate());
+        assertEquals(brand, vehicle.brand());
+        assertEquals(line, vehicle.line());
+        assertEquals(modelYear, vehicle.modelYear());
+        assertEquals(comercialValue, vehicle.comercialValue());
+        assertEquals(usageType, vehicle.usageType());
     }
 
     @ParameterizedTest
@@ -33,7 +52,7 @@ class VehicleTest {
     void shouldRejectInvalidLicencePlate(String invalidLicencePlate) {
         assertThrows(
                 RequiredFieldException.class,
-                () -> new Vehicle(invalidLicencePlate, "Toyota", 2024)
+                () -> new Vehicle(invalidLicencePlate, brand, line, modelYear, comercialValue, usageType)
         );
     }
 
@@ -44,16 +63,27 @@ class VehicleTest {
     void shouldRejectInvalidBrand(String invalidBrand) {
         assertThrows(
                 RequiredFieldException.class,
-                () -> new Vehicle("ABC123", invalidBrand, 2024)
+                () -> new Vehicle(licencePlate, invalidBrand, line, modelYear, comercialValue, usageType)
         );
     }
 
-    @Test
-    @DisplayName("Should reject vehicle when model year is below minimum allowed")
-    void shouldRejectVehicleWhenModelYearIsBelowMinimumAllowed() {
+    @ParameterizedTest
+    @NullSource
+    @DisplayName("Should reject vehicle when line is null")
+    void shouldRejectInvalidLine(Line invalidLine) {
         assertThrows(
-                BusinessRuleViolationException.class,
-                () -> new Vehicle("ABC123", "Toyota", -1)
+                RequiredFieldException.class,
+                () -> new Vehicle(licencePlate, brand, invalidLine, modelYear, comercialValue, usageType)
+        );
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @DisplayName("Should reject vehicle when model year is null")
+    void shouldRejectInvalidModelYear(ModelYear invalidModelYear) {
+        assertThrows(
+                RequiredFieldException.class,
+                () -> new Vehicle(licencePlate, brand, line, invalidModelYear, comercialValue, usageType)
         );
     }
 }
