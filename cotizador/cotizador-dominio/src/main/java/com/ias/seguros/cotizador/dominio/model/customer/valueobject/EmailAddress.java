@@ -1,6 +1,5 @@
 package com.ias.seguros.cotizador.dominio.model.customer.valueobject;
 
-import com.ias.seguros.cotizador.dominio.exception.BusinessRuleViolationException;
 import com.ias.seguros.cotizador.dominio.util.DomainRequire;
 
 import java.util.function.Predicate;
@@ -17,7 +16,7 @@ public record EmailAddress(String value) {
         String sanitizedValue = value.trim().toLowerCase();
 
         if (!MATCHES_PATTERN.test(sanitizedValue)) {
-            throw new BusinessRuleViolationException("Correo inválido");
+            throw new IllegalArgumentException("Correo inválido");
         }
 
         value = sanitizedValue;

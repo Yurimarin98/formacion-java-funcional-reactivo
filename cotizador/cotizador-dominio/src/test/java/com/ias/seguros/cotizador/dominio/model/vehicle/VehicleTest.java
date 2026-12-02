@@ -1,6 +1,5 @@
 package com.ias.seguros.cotizador.dominio.model.vehicle;
 
-import com.ias.seguros.cotizador.dominio.exception.RequiredFieldException;
 import com.ias.seguros.cotizador.dominio.model.vehicle.type.Line;
 import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
 import com.ias.seguros.cotizador.dominio.model.vehicle.valueobject.ModelYear;
@@ -51,7 +50,7 @@ class VehicleTest {
     @DisplayName("Should reject customer when licence plate is blank")
     void shouldRejectInvalidLicencePlate(String invalidLicencePlate) {
         assertThrows(
-                RequiredFieldException.class,
+                IllegalArgumentException.class,
                 () -> new Vehicle(invalidLicencePlate, brand, line, modelYear, comercialValue, usageType)
         );
     }
@@ -62,7 +61,7 @@ class VehicleTest {
     @DisplayName("Should reject vehicle when brand is blank")
     void shouldRejectInvalidBrand(String invalidBrand) {
         assertThrows(
-                RequiredFieldException.class,
+                IllegalArgumentException.class,
                 () -> new Vehicle(licencePlate, invalidBrand, line, modelYear, comercialValue, usageType)
         );
     }
@@ -72,7 +71,7 @@ class VehicleTest {
     @DisplayName("Should reject vehicle when line is null")
     void shouldRejectInvalidLine(Line invalidLine) {
         assertThrows(
-                RequiredFieldException.class,
+                NullPointerException.class,
                 () -> new Vehicle(licencePlate, brand, invalidLine, modelYear, comercialValue, usageType)
         );
     }
@@ -82,7 +81,7 @@ class VehicleTest {
     @DisplayName("Should reject vehicle when model year is null")
     void shouldRejectInvalidModelYear(ModelYear invalidModelYear) {
         assertThrows(
-                RequiredFieldException.class,
+                NullPointerException.class,
                 () -> new Vehicle(licencePlate, brand, line, invalidModelYear, comercialValue, usageType)
         );
     }

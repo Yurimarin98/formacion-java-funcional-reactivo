@@ -1,9 +1,7 @@
 package com.ias.seguros.cotizador.dominio.model.customer;
 
-import com.ias.seguros.cotizador.dominio.exception.RequiredFieldException;
 import com.ias.seguros.cotizador.dominio.model.customer.valueobject.BirthdayDate;
 import com.ias.seguros.cotizador.dominio.model.customer.valueobject.EmailAddress;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -19,13 +17,10 @@ class CustomerTest {
     private final String fullName = "John Doe";
     private final EmailAddress email = new EmailAddress("john.doe@test.com");
     private final BirthdayDate birthdayDate = new BirthdayDate(LocalDate.of(1998, 8, 22));
-    private final Integer age = 28;
 
     @Test
-    @DisplayName("Should create customer when all attributes are valid")
     void shouldCreateCustomerWhenAllAttributesAreValid() {
-
-        Customer customer = Customer.create(
+        Customer customer = new Customer(
                 identification,
                 fullName,
                 email,
@@ -36,58 +31,88 @@ class CustomerTest {
         assertEquals(fullName, customer.fullName());
         assertEquals(email, customer.email());
         assertEquals(birthdayDate, customer.birthdayDate());
-        assertNotNull(customer.age());
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  ", "\n", "\t"})
-    @DisplayName("Should reject customer when identification is blank")
     void shouldRejectInvalidIdentification(String invalidIdentification) {
         assertThrows(
-                RequiredFieldException.class,
-                () -> new Customer(invalidIdentification, fullName, email, birthdayDate, age)
+                IllegalArgumentException.class,
+                () -> new Customer(invalidIdentification, fullName, email, birthdayDate)
         );
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  ", "\n", "\t"})
-    @DisplayName("Should reject customer when name is blank")
     void shouldRejectInvalidFullName(String invalidFullName) {
         assertThrows(
-                RequiredFieldException.class,
-                () -> new Customer(identification, invalidFullName, email, birthdayDate, age)
+                IllegalArgumentException.class,
+                () -> new Customer(identification, invalidFullName, email, birthdayDate)
         );
     }
 
     @ParameterizedTest
     @NullSource
-    @DisplayName("Should reject customer when email is null")
-    void shouldTrowExceptionWhenEmailIsNull(EmailAddress invalidEmail) {
+    void shouldThrowExceptionWhenEmailIsNull(EmailAddress invalidEmail) {
         assertThrows(
-                RequiredFieldException.class,
-                () -> new Customer(identification, fullName, invalidEmail, birthdayDate, age)
+                NullPointerException.class,
+                () -> new Customer(identification, fullName, invalidEmail, birthdayDate)
         );
     }
 
     @ParameterizedTest
     @NullSource
-    @DisplayName("Should reject customer when birthday date is null")
-    void shouldTrowExceptionWhenBirthdayDateIsNull(BirthdayDate invalidBirthdayDate) {
+    void shouldThrowExceptionWhenBirthdayDateIsNull(BirthdayDate invalidBirthdayDate) {
         assertThrows(
-                RequiredFieldException.class,
-                () -> new Customer(identification, fullName, email, invalidBirthdayDate, age)
+                NullPointerException.class,
+                () -> new Customer(identification, fullName, email, invalidBirthdayDate)
         );
+    }
+
+    @Test
+    void shouldCalculateAgeWhenReferenceDateIsValid() {
+        Customer customer = new Customer(
+                identification,
+                fullName,
+                email,
+                birthdayDate
+        );
+
+        int age = customer.ageAt(LocalDate.of(2026, 12, 2));
+
+        assertEquals(28, age);
     }
 
     @ParameterizedTest
     @NullSource
-    @DisplayName("Should reject customer when age is null")
-    void shouldTrowExceptionWhenAgeIsNull(Integer invalidAge) {
+    void shouldThrowExceptionWhenReferenceDateIsNullInAgeCalculation(LocalDate invalidReferenceDate) {
+        Customer customer = new Customer(
+                identification,
+                fullName,
+                email,
+                birthdayDate
+        );
+
         assertThrows(
-                RequiredFieldException.class,
-                () -> new Customer(identification, fullName, email, birthdayDate, invalidAge)
+                NullPointerException.class,
+                () -> customer.ageAt(invalidReferenceDate)
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionWhenReferenceDateIsBeforeBirthdayDate() {
+        Customer customer = new Customer(
+                identification,
+                fullName,
+                email,
+                birthdayDate
+        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> customer.ageAt(LocalDate.of(1998, 8, 21))
         );
     }
 }
