@@ -1,9 +1,11 @@
-package com.ias.seguros.cotizador.dominio.validation;
+package com.ias.seguros.cotizador.dominio.validation.quotation;
 
 import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
 import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
 import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
 import com.ias.seguros.cotizador.dominio.util.DomainRequire;
+import com.ias.seguros.cotizador.dominio.validation.ValidationFailure;
+import com.ias.seguros.cotizador.dominio.validation.ValidationResult;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -14,6 +16,7 @@ import java.util.function.Function;
 public final class QuotationValidator {
 
     private static final int MIN_DRIVER_AGE = 18;
+    private static final int MIN_VEHICLE_MODEL_YEAR = 1990;
     private static final int MAX_VEHICLE_AGE_FOR_FULL_COVERAGE = 15;
     private static final BigDecimal MAX_COMMERCIAL_VALUE = new BigDecimal("500000000");
 
@@ -25,6 +28,14 @@ public final class QuotationValidator {
                 ? Optional.of(new ValidationFailure(
                 "CONDUCTOR_MENOR_EDAD",
                 "El conductor debe tener al menos %d años".formatted(MIN_DRIVER_AGE)))
+                : Optional.empty();
+    }
+
+    private static Function<Quotation, Optional<ValidationFailure>> minimumVehicleModelYearRule() {
+        return q -> q.vehicle().modelYear() < MIN_VEHICLE_MODEL_YEAR
+                ? Optional.of(new ValidationFailure(
+                "MODELO_VEHICULO_NO_ASEGURABLE",
+                "El modelo del vehículo no debe ser anterior a %d".formatted(MIN_VEHICLE_MODEL_YEAR)))
                 : Optional.empty();
     }
 
@@ -62,6 +73,7 @@ public final class QuotationValidator {
 
         List<Function<Quotation, Optional<ValidationFailure>>> rules = List.of(
                 minimumDriverAgeRule(referenceDate),
+                minimumVehicleModelYearRule(),
                 fullCoverageMaxAgeRule(referenceDate),
                 maxCommercialValueRule(),
                 commercialUsageCoverageRule()

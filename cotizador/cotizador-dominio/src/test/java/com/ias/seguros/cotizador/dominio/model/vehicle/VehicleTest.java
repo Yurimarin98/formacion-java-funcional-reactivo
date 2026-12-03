@@ -2,7 +2,6 @@ package com.ias.seguros.cotizador.dominio.model.vehicle;
 
 import com.ias.seguros.cotizador.dominio.model.vehicle.type.Line;
 import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.valueobject.ModelYear;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,7 +17,7 @@ class VehicleTest {
     private final String licencePlate = "ABC123";
     private final String brand = "Toyota";
     private final Line line = Line.AUTOMOVILES;
-    private final ModelYear modelYear = new ModelYear(2024);
+    private final Integer modelYear = 2024;
     private final BigDecimal comercialValue = new BigDecimal(80000000);
     private final UsageType usageType = UsageType.PARTICULAR;
 
@@ -79,7 +78,7 @@ class VehicleTest {
     @ParameterizedTest
     @NullSource
     @DisplayName("Should reject vehicle when model year is null")
-    void shouldRejectInvalidModelYear(ModelYear invalidModelYear) {
+    void shouldRejectInvalidModelYear(Integer invalidModelYear) {
         assertThrows(
                 NullPointerException.class,
                 () -> new Vehicle(licencePlate, brand, line, invalidModelYear, comercialValue, usageType)

@@ -37,7 +37,7 @@ public record Quotation(
         appliedRules = validateAppliedRules(appliedRules);
     }
 
-    public static Quotation create(
+    public static Quotation initial(
             Customer customer,
             Vehicle vehicle,
             CoverageType coverageType,

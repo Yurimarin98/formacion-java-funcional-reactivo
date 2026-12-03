@@ -1,8 +1,12 @@
-package com.ias.seguros.cotizador.dominio.validation;
+package com.ias.seguros.cotizador.dominio.validation.quotation;
 
 import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
 import com.ias.seguros.cotizador.dominio.rule.SurchargeRuleEngine;
 import com.ias.seguros.cotizador.dominio.util.DomainRequire;
+import com.ias.seguros.cotizador.dominio.validation.Error;
+import com.ias.seguros.cotizador.dominio.validation.Ok;
+import com.ias.seguros.cotizador.dominio.validation.ValidationFailure;
+import com.ias.seguros.cotizador.dominio.validation.ValidationResult;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,7 +19,7 @@ public final class QuotationSummaryFormatter {
     private QuotationSummaryFormatter() {
     }
 
-    public static String quoteAndDescribe(Quotation initialQuotation, LocalDate evaluationDate) {
+    public static QuotationSummary quotationAndDescribe(Quotation initialQuotation, LocalDate evaluationDate) {
         DomainRequire.notNull(initialQuotation, "La cotización inicial es obligatoria");
         DomainRequire.notNull(evaluationDate, "La fecha de evaluación es obligatoria");
 
@@ -23,7 +27,13 @@ public final class QuotationSummaryFormatter {
                 .validate(initialQuotation, evaluationDate)
                 .map(SurchargeRuleEngine.composeEngine(evaluationDate));
 
-        return format(evaluatedResult);
+        return switch (evaluatedResult) {
+            case Ok<Quotation>(var evaluatedQuotation) ->
+                    new QuotationSummary(evaluatedQuotation, format(evaluatedResult));
+
+            case com.ias.seguros.cotizador.dominio.validation.Error<Quotation> ignored ->
+                new QuotationSummary(initialQuotation, format(evaluatedResult));
+        };
     }
 
     public static String format(ValidationResult<Quotation> result) {
@@ -37,17 +47,15 @@ public final class QuotationSummaryFormatter {
             case Ok<Quotation>(var q) ->
                     "Cotización aprobada automáticamente. Prima total: %s".formatted(q.totalPremium());
 
-            case Error<Quotation>(var failures)
-                    when failures.size() == 1 ->
-                    "Cotización rechazada: %s".formatted(failures.getFirst().message());
+            case com.ias.seguros.cotizador.dominio.validation.Error<Quotation>(var failures)
+                    when failures.size() == 1 -> "Cotización rechazada: %s".formatted(failures.getFirst().message());
 
-            case Error<Quotation>(var failures) ->
-                    "Cotización rechazada por %d motivos: %s".formatted(
-                            failures.size(),
-                            failures.stream()
-                                    .map(ValidationFailure::code)
-                                    .collect(Collectors.joining(", "))
-                    );
+            case Error<Quotation>(var failures) -> "Cotización rechazada por %d motivos: %s".formatted(
+                    failures.size(),
+                    failures.stream()
+                            .map(ValidationFailure::code)
+                            .collect(Collectors.joining(", "))
+            );
         };
     }
 }

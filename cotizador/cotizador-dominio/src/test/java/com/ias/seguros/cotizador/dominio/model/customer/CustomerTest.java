@@ -1,7 +1,5 @@
 package com.ias.seguros.cotizador.dominio.model.customer;
 
-import com.ias.seguros.cotizador.dominio.model.customer.valueobject.BirthdayDate;
-import com.ias.seguros.cotizador.dominio.model.customer.valueobject.EmailAddress;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -15,21 +13,18 @@ import static org.junit.jupiter.api.Assertions.*;
 class CustomerTest {
     private final String identification = "CC-987654321";
     private final String fullName = "John Doe";
-    private final EmailAddress email = new EmailAddress("john.doe@test.com");
-    private final BirthdayDate birthdayDate = new BirthdayDate(LocalDate.of(1998, 8, 22));
+    private final LocalDate birthdayDate = LocalDate.of(1998, 8, 22);
 
     @Test
     void shouldCreateCustomerWhenAllAttributesAreValid() {
         Customer customer = new Customer(
                 identification,
                 fullName,
-                email,
                 birthdayDate
         );
 
         assertEquals(identification, customer.identification());
         assertEquals(fullName, customer.fullName());
-        assertEquals(email, customer.email());
         assertEquals(birthdayDate, customer.birthdayDate());
     }
 
@@ -39,7 +34,7 @@ class CustomerTest {
     void shouldRejectInvalidIdentification(String invalidIdentification) {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new Customer(invalidIdentification, fullName, email, birthdayDate)
+                () -> new Customer(invalidIdentification, fullName, birthdayDate)
         );
     }
 
@@ -49,25 +44,16 @@ class CustomerTest {
     void shouldRejectInvalidFullName(String invalidFullName) {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new Customer(identification, invalidFullName, email, birthdayDate)
+                () -> new Customer(identification, invalidFullName, birthdayDate)
         );
     }
 
     @ParameterizedTest
     @NullSource
-    void shouldThrowExceptionWhenEmailIsNull(EmailAddress invalidEmail) {
+    void shouldThrowExceptionWhenBirthdayDateIsNull(LocalDate invalidBirthdayDate) {
         assertThrows(
                 NullPointerException.class,
-                () -> new Customer(identification, fullName, invalidEmail, birthdayDate)
-        );
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void shouldThrowExceptionWhenBirthdayDateIsNull(BirthdayDate invalidBirthdayDate) {
-        assertThrows(
-                NullPointerException.class,
-                () -> new Customer(identification, fullName, email, invalidBirthdayDate)
+                () -> new Customer(identification, fullName, invalidBirthdayDate)
         );
     }
 
@@ -76,7 +62,6 @@ class CustomerTest {
         Customer customer = new Customer(
                 identification,
                 fullName,
-                email,
                 birthdayDate
         );
 
@@ -91,7 +76,6 @@ class CustomerTest {
         Customer customer = new Customer(
                 identification,
                 fullName,
-                email,
                 birthdayDate
         );
 
@@ -106,7 +90,6 @@ class CustomerTest {
         Customer customer = new Customer(
                 identification,
                 fullName,
-                email,
                 birthdayDate
         );
 

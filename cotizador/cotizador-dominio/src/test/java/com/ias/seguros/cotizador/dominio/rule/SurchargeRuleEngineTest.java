@@ -1,14 +1,11 @@
 package com.ias.seguros.cotizador.dominio.rule;
 
 import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.customer.valueobject.BirthdayDate;
-import com.ias.seguros.cotizador.dominio.model.customer.valueobject.EmailAddress;
 import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
 import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
 import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
 import com.ias.seguros.cotizador.dominio.model.vehicle.type.Line;
 import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.valueobject.ModelYear;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -23,10 +20,10 @@ class SurchargeRuleEngineTest {
 
     private static final LocalDate QUOTATION_DATE = LocalDate.of(2026, 12, 2);
 
-    private Quotation buildQuotation(LocalDate birthDate, int modelYear, UsageType usage, CoverageType coverage) {
-        var customer = new Customer("123456789", "Ana Gómez", new EmailAddress("ana@correo.com"), new BirthdayDate(birthDate));
-        var vehicle = new Vehicle("ABC123", "Mazda", Line.AUTOMOVILES, new ModelYear(modelYear), new BigDecimal("100000000"), usage);
-        return Quotation.create(customer, vehicle, coverage, SurchargeRuleEngine.DEFAULT_BASE_RATE, QUOTATION_DATE);
+    private Quotation buildQuotation(LocalDate birthDate, Integer modelYear, UsageType usage, CoverageType coverage) {
+        var customer = new Customer("123456789", "Ana Gómez", birthDate);
+        var vehicle = new Vehicle("ABC123", "Mazda", Line.AUTOMOVILES, modelYear, new BigDecimal("100000000"), usage);
+        return Quotation.initial(customer, vehicle, coverage, SurchargeRuleEngine.DEFAULT_BASE_RATE, QUOTATION_DATE);
     }
 
     @Test
