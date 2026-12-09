@@ -9,6 +9,6 @@ public record QuotationSummary(
 ) {
     public QuotationSummary {
         DomainRequire.notNull(quotation, "La cotización es obligatoria");
-        DomainRequire.notBlank(describe, "La descripción es obligatoria");
+        describe = DomainRequire.trimOrNull(describe);
     }
 }

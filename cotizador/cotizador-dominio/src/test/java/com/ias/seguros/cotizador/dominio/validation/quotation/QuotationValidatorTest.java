@@ -17,7 +17,7 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 
 class QuotationValidatorTest {
-    private static final LocalDate REFERENCE_DATE = LocalDate.of(2026, 12, 3);
+    private static final LocalDate EVAL_DATE = LocalDate.of(2026, 12, 3);
 
     private Quotation createQuotation(
             LocalDate birthDate,
@@ -44,7 +44,7 @@ class QuotationValidatorTest {
                 vehicle,
                 coverageType,
                 SurchargeRuleEngine.DEFAULT_BASE_RATE,
-                REFERENCE_DATE
+                EVAL_DATE
         );
     }
 
@@ -58,7 +58,7 @@ class QuotationValidatorTest {
                 CoverageType.TODO_RIESGO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         var ok = assertInstanceOf(Ok.class, result);
         assertEquals(quotation, ok.value());
@@ -74,7 +74,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -84,14 +84,14 @@ class QuotationValidatorTest {
     @Test
     void shouldAcceptDriverExactly18YearsOld() {
         var quotation = createQuotation(
-                REFERENCE_DATE.minusYears(18),
+                EVAL_DATE.minusYears(18),
                 2022,
                 new BigDecimal("80000000"),
                 UsageType.PARTICULAR,
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         assertInstanceOf(Ok.class, result);
     }
@@ -106,7 +106,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -123,7 +123,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         assertInstanceOf(Ok.class, result);
     }
@@ -138,7 +138,7 @@ class QuotationValidatorTest {
                 CoverageType.TODO_RIESGO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -155,7 +155,7 @@ class QuotationValidatorTest {
                 CoverageType.TODO_RIESGO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         assertInstanceOf(Ok.class, result);
     }
@@ -170,7 +170,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -187,7 +187,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         assertInstanceOf(Ok.class, result);
     }
@@ -202,7 +202,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -219,16 +219,11 @@ class QuotationValidatorTest {
                 CoverageType.TODO_RIESGO
         );
 
-        var result = QuotationValidator.validate(quotation, REFERENCE_DATE);
+        var result = QuotationValidator.validate(quotation, EVAL_DATE);
 
         var error = assertInstanceOf(Error.class, result);
         assertEquals(4, error.failures().size());
         assertTrue(result.toOptional().isEmpty());
-    }
-
-    @Test
-    void shouldThrowExceptionWhenQuotationIsNull() {
-        assertThrows(RuntimeException.class, () -> QuotationValidator.validate(null, REFERENCE_DATE));
     }
 
     @Test

@@ -7,7 +7,7 @@ import com.ias.seguros.cotizador.dominio.util.DomainRequire;
 import java.math.BigDecimal;
 
 public record Vehicle(
-        String licencePlate,
+        String licensePlate,
         String brand,
         Line line,
         Integer modelYear,
@@ -15,11 +15,8 @@ public record Vehicle(
         UsageType usageType
 ) {
     public Vehicle {
-        licencePlate = DomainRequire.notBlank(licencePlate, "La placa es obligatoria").toUpperCase();
-        brand = DomainRequire.notBlank(brand, "La marca es obligatoria");
-        DomainRequire.notNull(line, "La línea es obligatoria");
-        validateModelYear(modelYear);
-        validateComercialValue(comercialValue);
+        licensePlate = DomainRequire.trimOrNull(licensePlate).toUpperCase();
+        brand = DomainRequire.trimOrNull(brand);
     }
 
     public int ageAt(int referenceYear) {
@@ -28,15 +25,5 @@ public record Vehicle(
         }
 
         return referenceYear - modelYear;
-    }
-
-    private void validateModelYear(Integer value) {
-        DomainRequire.notNull(value, "El modelo es obligatorio");
-        DomainRequire.greaterThanZero(value, "El modelo debe ser mayor a 0");
-    }
-
-    private void validateComercialValue(BigDecimal value) {
-        DomainRequire.notNull(value, "El valor comercial es obligatorio");
-        DomainRequire.greaterThanZero(value, "El valor comercial debe ser mayor a 0");
     }
 }

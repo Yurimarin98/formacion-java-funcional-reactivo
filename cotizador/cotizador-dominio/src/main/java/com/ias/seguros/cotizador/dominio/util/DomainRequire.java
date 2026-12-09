@@ -19,10 +19,8 @@ public class DomainRequire {
         Objects.requireNonNull(obj, message);
     }
 
-    public static String notBlank(String value, String message) {
-        if (value == null || value.isBlank()) throw new IllegalArgumentException(message);
-
-        return value.trim();
+    public static String trimOrNull(String value) {
+        return value != null ? value.trim() : null;
     }
 
     public static <T> void greaterThanZero(T value, String message) {

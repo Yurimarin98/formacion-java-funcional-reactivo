@@ -11,9 +11,8 @@ public record Customer(
         LocalDate birthdayDate
 ) {
     public Customer {
-        identification = DomainRequire.notBlank(identification, "La identificación es obligatoria");
-        fullName = DomainRequire.notBlank(fullName, "El nombre es obligatorio");
-        DomainRequire.notNull(birthdayDate, "La fecha de nacimiento es obligatoria");
+        identification = DomainRequire.trimOrNull(identification);
+        fullName = DomainRequire.trimOrNull(fullName);
     }
 
     public int ageAt(LocalDate referenceDate) {

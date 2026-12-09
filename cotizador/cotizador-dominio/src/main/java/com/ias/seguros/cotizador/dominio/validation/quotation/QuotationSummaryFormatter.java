@@ -31,8 +31,7 @@ public final class QuotationSummaryFormatter {
             case Ok<Quotation>(var evaluatedQuotation) ->
                     new QuotationSummary(evaluatedQuotation, format(evaluatedResult));
 
-            case com.ias.seguros.cotizador.dominio.validation.Error<Quotation> ignored ->
-                new QuotationSummary(initialQuotation, format(evaluatedResult));
+            case Error<Quotation> ignored -> new QuotationSummary(initialQuotation, format(evaluatedResult));
         };
     }
 
@@ -47,7 +46,7 @@ public final class QuotationSummaryFormatter {
             case Ok<Quotation>(var q) ->
                     "Cotización aprobada automáticamente. Prima total: %s".formatted(q.totalPremium());
 
-            case com.ias.seguros.cotizador.dominio.validation.Error<Quotation>(var failures)
+            case Error<Quotation>(var failures)
                     when failures.size() == 1 -> "Cotización rechazada: %s".formatted(failures.getFirst().message());
 
             case Error<Quotation>(var failures) -> "Cotización rechazada por %d motivos: %s".formatted(

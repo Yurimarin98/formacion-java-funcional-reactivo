@@ -26,13 +26,6 @@ public record Quotation(
     private static final int VALIDITY_DAYS = 15;
 
     public Quotation {
-        DomainRequire.notNull(customer, "El cliente es obligatorio");
-        DomainRequire.notNull(vehicle, "El vehiculo es obligatorio");
-        DomainRequire.notNull(coverageType, "El tipo de cobertura es obligatorio");
-        DomainRequire.greaterThanZero(basePremium, "El valor base de la prima es obligatorio");
-        DomainRequire.greaterThanZero(netPremium, "El valor neto de la prima es obligatorio");
-        DomainRequire.greaterThanZero(totalPremium, "El valor total de la prima es obligatorio");
-        DomainRequire.notNull(date, "La fecha de cotización es obligatoria");
         validateExpirationDate(date, expirationDate);
         appliedRules = validateAppliedRules(appliedRules);
     }
@@ -44,14 +37,10 @@ public record Quotation(
             BigDecimal baseRate,
             LocalDate quotationDate
     ) {
-        DomainRequire.notNull(vehicle, "El vehiculo es obligatorio");
-        DomainRequire.greaterThanZero(baseRate, "la tasa base debe ser mayor a 0");
-        DomainRequire.notNull(quotationDate, "La fecha de cotización es obligatoria");
-
-        LocalDate expiration = quotationDate.plusDays(VALIDITY_DAYS);
-        BigDecimal initial = vehicle.comercialValue()
-                .multiply(baseRate)
-                .setScale(2, RoundingMode.HALF_UP);
+        LocalDate expiration = quotationDate != null ? quotationDate.plusDays(VALIDITY_DAYS) : null;
+        BigDecimal initial = vehicle.comercialValue() != null && baseRate.compareTo(BigDecimal.ZERO) > 0
+                ? vehicle.comercialValue().multiply(baseRate).setScale(2, RoundingMode.HALF_UP)
+                : null;
 
         return new Quotation(
                 customer,
@@ -81,7 +70,7 @@ public record Quotation(
     public Quotation applyVat(String ruleCode, BigDecimal vatRate) {
         DomainRequire.greaterThanZero(vatRate, "El IVA debe ser mayor a 0");
 
-        String normalizeCode = DomainRequire.notBlank(ruleCode, "El código de la regla es requerido");
+        String normalizeCode = DomainRequire.trimOrNull(ruleCode);
         BigDecimal updateTotal = scale(netPremium.multiply(BigDecimal.ONE.add(vatRate)));
 
         return new Quotation(
@@ -98,7 +87,7 @@ public record Quotation(
     }
 
     private Quotation transformNetPremium(String ruleCode, Function<BigDecimal, BigDecimal> operation) {
-        String normalizeCode = DomainRequire.notBlank(ruleCode, "El código de la regla es requerido");
+        String normalizeCode = DomainRequire.trimOrNull(ruleCode);
 
         BigDecimal updateNet = scale(operation.apply(netPremium));
 
@@ -133,8 +122,6 @@ public record Quotation(
     }
 
     private static List<String> validateAppliedRules(List<String> value) {
-        DomainRequire.notNull(value, "El listado de reglas aplicadas es requerido");
-
         return List.copyOf(value);
     }
 }

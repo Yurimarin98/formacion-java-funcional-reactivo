@@ -2,9 +2,7 @@ package com.ias.seguros.cotizador.dominio.model.customer;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
 
@@ -26,35 +24,6 @@ class CustomerTest {
         assertEquals(identification, customer.identification());
         assertEquals(fullName, customer.fullName());
         assertEquals(birthdayDate, customer.birthdayDate());
-    }
-
-    @ParameterizedTest
-    @NullAndEmptySource
-    @ValueSource(strings = {"  ", "\n", "\t"})
-    void shouldRejectInvalidIdentification(String invalidIdentification) {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> new Customer(invalidIdentification, fullName, birthdayDate)
-        );
-    }
-
-    @ParameterizedTest
-    @NullAndEmptySource
-    @ValueSource(strings = {"  ", "\n", "\t"})
-    void shouldRejectInvalidFullName(String invalidFullName) {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> new Customer(identification, invalidFullName, birthdayDate)
-        );
-    }
-
-    @ParameterizedTest
-    @NullSource
-    void shouldThrowExceptionWhenBirthdayDateIsNull(LocalDate invalidBirthdayDate) {
-        assertThrows(
-                NullPointerException.class,
-                () -> new Customer(identification, fullName, invalidBirthdayDate)
-        );
     }
 
     @Test
