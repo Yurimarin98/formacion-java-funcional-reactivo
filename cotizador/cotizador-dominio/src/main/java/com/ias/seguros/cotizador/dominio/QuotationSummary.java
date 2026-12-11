@@ -1,4 +1,4 @@
-package com.ias.seguros.cotizador.dominio.validation.quotation;
+package com.ias.seguros.cotizador.dominio;
 
 import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
 import com.ias.seguros.cotizador.dominio.util.DomainRequire;

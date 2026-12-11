@@ -2,6 +2,7 @@ group = "com.ias.seguros.cotizador.reactivo"
 version = "1.0.0-SNAPSHOT"
 
 dependencies {
+    implementation(project(":cotizador:cotizador-dominio"))
     implementation(platform("io.projectreactor:reactor-bom:2025.0.7"))
     implementation("io.projectreactor:reactor-core")
     implementation("org.slf4j:slf4j-api:2.0.18")

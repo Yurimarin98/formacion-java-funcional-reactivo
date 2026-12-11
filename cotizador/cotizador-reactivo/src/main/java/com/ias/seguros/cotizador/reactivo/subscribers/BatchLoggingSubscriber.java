@@ -1,4 +1,4 @@
-package com.ias.seguros.cotizador.reactivo.subscriibers;
+package com.ias.seguros.cotizador.reactivo.subscribers;
 
 import org.reactivestreams.Subscription;
 import org.slf4j.Logger;

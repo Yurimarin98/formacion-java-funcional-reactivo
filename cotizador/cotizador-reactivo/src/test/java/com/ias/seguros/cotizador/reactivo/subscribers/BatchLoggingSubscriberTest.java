@@ -1,4 +1,4 @@
-package com.ias.seguros.cotizador.reactivo.subscriibers;
+package com.ias.seguros.cotizador.reactivo.subscribers;
 
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Flux;

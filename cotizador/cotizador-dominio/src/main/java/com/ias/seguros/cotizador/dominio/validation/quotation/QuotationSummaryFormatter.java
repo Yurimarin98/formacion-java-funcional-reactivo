@@ -1,7 +1,6 @@
 package com.ias.seguros.cotizador.dominio.validation.quotation;
 
 import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
-import com.ias.seguros.cotizador.dominio.rule.SurchargeRuleEngine;
 import com.ias.seguros.cotizador.dominio.util.DomainRequire;
 import com.ias.seguros.cotizador.dominio.validation.Error;
 import com.ias.seguros.cotizador.dominio.validation.Ok;
@@ -9,7 +8,6 @@ import com.ias.seguros.cotizador.dominio.validation.ValidationFailure;
 import com.ias.seguros.cotizador.dominio.validation.ValidationResult;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.stream.Collectors;
 
 public final class QuotationSummaryFormatter {
@@ -17,22 +15,6 @@ public final class QuotationSummaryFormatter {
     private static final BigDecimal HIGH_PREMIUM_THRESHOLD = new BigDecimal("10000000.00");
 
     private QuotationSummaryFormatter() {
-    }
-
-    public static QuotationSummary quotationAndDescribe(Quotation initialQuotation, LocalDate evaluationDate) {
-        DomainRequire.notNull(initialQuotation, "La cotización inicial es obligatoria");
-        DomainRequire.notNull(evaluationDate, "La fecha de evaluación es obligatoria");
-
-        ValidationResult<Quotation> evaluatedResult = QuotationValidator
-                .validate(initialQuotation, evaluationDate)
-                .map(SurchargeRuleEngine.composeEngine(evaluationDate));
-
-        return switch (evaluatedResult) {
-            case Ok<Quotation>(var evaluatedQuotation) ->
-                    new QuotationSummary(evaluatedQuotation, format(evaluatedResult));
-
-            case Error<Quotation> ignored -> new QuotationSummary(initialQuotation, format(evaluatedResult));
-        };
     }
 
     public static String format(ValidationResult<Quotation> result) {
