@@ -20,9 +20,9 @@ import java.util.stream.IntStream;
 @State(Scope.Benchmark)
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.MICROSECONDS)
-@Warmup(iterations = 3, time = 1)
-@Measurement(iterations = 5, time = 1)
-@Fork(1)
+@Warmup(iterations = 4, time = 1, timeUnit = TimeUnit.SECONDS)
+@Measurement(iterations = 5, time = 1, timeUnit = TimeUnit.SECONDS)
+@Fork(value = 2, warmups = 1)
 public class QuotationStreamBenchmark {
     @Param({"100", "50000"})
     private int batchSize;
@@ -33,29 +33,37 @@ public class QuotationStreamBenchmark {
     @Setup
     public void setUp() {
         referenceDate = LocalDate.of(2026, 12, 3);
-        Customer customer = new Customer(
-                "123456",
-                "Ana Gomez",
-                LocalDate.of(1992, 4, 15)
-        );
-        Vehicle vehicle = new Vehicle(
-                "ABC123",
-                "Toyota",
-                Line.AUTOMOVILES,
-                2020,
-                new BigDecimal("75000000"),
-                UsageType.PARTICULAR
-        );
-        Quotation template = Quotation.initial(
-                customer,
-                vehicle,
-                CoverageType.TODO_RIESGO,
-                SurchargeRuleEngine.DEFAULT_BASE_RATE,
-                referenceDate
-        );
+        Line[] lines = Line.values();
+        UsageType[] usageTypes = UsageType.values();
+        CoverageType[] coverageTypes = CoverageType.values();
 
         batch = IntStream.range(0, batchSize)
-                .mapToObj(i -> template)
+                .mapToObj(i -> {
+                    Customer customer = new Customer(
+                            "ID-" + i,
+                            "Cliente " + 1,
+                            LocalDate.of(1960 + (i % 50), (i % 12) + 1, (i % 28) + 1)
+                    );
+
+                    String licensePlate = String.format("ABC%03d", 100 + (i % 900));
+
+                    Vehicle vehicle = new Vehicle(
+                            "ABC123",
+                            licensePlate,
+                            lines[i % lines.length],
+                            1988 + (i % 38),
+                            new BigDecimal(30_000_000L + (i % 100) * 1_000_000L),
+                            usageTypes[i % usageTypes.length]
+                    );
+
+                    return Quotation.initial(
+                            customer,
+                            vehicle,
+                            coverageTypes[i % coverageTypes.length],
+                            SurchargeRuleEngine.DEFAULT_BASE_RATE,
+                            referenceDate
+                    );
+                })
                 .toList();
     }
 

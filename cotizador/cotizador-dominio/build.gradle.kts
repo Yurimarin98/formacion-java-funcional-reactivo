@@ -13,11 +13,9 @@ dependencies {
 
 jmh {
     includes.set(listOf("QuotationStreamBenchmark"))
-    warmupIterations.set(2)
-    iterations.set(3)
-    fork.set(1)
     resultFormat.set("JSON")
     resultsFile.set(project.layout.buildDirectory.file("reports/jmh/results.json"))
+    jvmArgs.set(listOf("-Xms1G", "-Xmx1G"))
 }
 
 tasks.jacocoTestCoverageVerification {
