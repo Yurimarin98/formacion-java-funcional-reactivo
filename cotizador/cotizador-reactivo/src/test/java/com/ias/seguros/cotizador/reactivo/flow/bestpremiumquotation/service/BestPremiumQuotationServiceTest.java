@@ -6,8 +6,8 @@ import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
 import com.ias.seguros.cotizador.dominio.model.vehicle.type.Line;
 import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
 import com.ias.seguros.cotizador.reactivo.flow.bestpremiumquotation.BestPremiumQuotationService;
-import com.ias.seguros.cotizador.reactivo.flow.bestpremiumquotation.in.rest.PricerPort;
-import com.ias.seguros.cotizador.reactivo.flow.bestpremiumquotation.in.rest.SimulatedPricer;
+import com.ias.seguros.cotizador.reactivo.in.rest.PricerPort;
+import com.ias.seguros.cotizador.reactivo.in.rest.SimulatedPricer;
 import org.junit.jupiter.api.Test;
 import reactor.test.StepVerifier;
 

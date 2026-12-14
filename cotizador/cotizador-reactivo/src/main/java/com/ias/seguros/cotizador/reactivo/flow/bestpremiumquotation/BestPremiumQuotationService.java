@@ -3,7 +3,8 @@ package com.ias.seguros.cotizador.reactivo.flow.bestpremiumquotation;
 import com.ias.seguros.cotizador.dominio.model.customer.Customer;
 import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
 import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
-import com.ias.seguros.cotizador.reactivo.flow.bestpremiumquotation.in.rest.PricerPort;
+import com.ias.seguros.cotizador.reactivo.in.rest.PremiumOffer;
+import com.ias.seguros.cotizador.reactivo.in.rest.PricerPort;
 import reactor.core.publisher.Mono;
 
 import java.util.stream.Stream;
