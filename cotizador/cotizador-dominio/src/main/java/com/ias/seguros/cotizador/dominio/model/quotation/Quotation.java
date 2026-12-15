@@ -38,7 +38,7 @@ public record Quotation(
             LocalDate quotationDate
     ) {
         LocalDate expiration = quotationDate != null ? quotationDate.plusDays(VALIDITY_DAYS) : null;
-        BigDecimal initial = vehicle.comercialValue() != null && baseRate.compareTo(BigDecimal.ZERO) > 0
+        BigDecimal initial = vehicle.comercialValue() != null && baseRate!= null && baseRate.compareTo(BigDecimal.ZERO) > 0
                 ? vehicle.comercialValue().multiply(baseRate).setScale(2, RoundingMode.HALF_UP)
                 : null;
 
