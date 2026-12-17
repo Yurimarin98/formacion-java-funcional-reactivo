@@ -1,8 +1,6 @@
-package com.ias.seguros.cotizador.dominio.model.quotation;
+package com.ias.seguros.cotizador.dominio.model;
 
-import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
+import com.ias.seguros.cotizador.dominio.model.type.CoverageType;
 import com.ias.seguros.cotizador.dominio.util.DomainRequire;
 
 import java.math.BigDecimal;
@@ -26,53 +24,71 @@ public record Quotation(
     private static final int VALIDITY_DAYS = 15;
 
     public Quotation {
-        validateExpirationDate(date, expirationDate);
-        appliedRules = validateAppliedRules(appliedRules);
+        coverageType = coverageType == null ? CoverageType.NO_ESPECIFICADO : coverageType;
+        basePremium = basePremium == null ? BigDecimal.ZERO : basePremium;
+        netPremium = netPremium == null ? BigDecimal.ZERO : netPremium;
+        totalPremium = totalPremium == null ? BigDecimal.ZERO : totalPremium;
+        appliedRules = appliedRules == null ? List.of() : List.copyOf(appliedRules);
     }
 
     public static Quotation initial(
-            Customer customer,
-            Vehicle vehicle,
-            CoverageType coverageType,
+            QuotationRequest request,
             BigDecimal baseRate,
-            LocalDate quotationDate
+            LocalDate referenceDate
     ) {
-        LocalDate expiration = quotationDate != null ? quotationDate.plusDays(VALIDITY_DAYS) : null;
-        BigDecimal initial = vehicle.comercialValue() != null && baseRate!= null && baseRate.compareTo(BigDecimal.ZERO) > 0
-                ? vehicle.comercialValue().multiply(baseRate).setScale(2, RoundingMode.HALF_UP)
-                : null;
+        LocalDate expiration = referenceDate == null ? null : referenceDate.plusDays(VALIDITY_DAYS);
+        BigDecimal initial = request.vehicle().comercialValue() == null
+                || request.vehicle().comercialValue().signum() <= 0
+                || baseRate == null
+                || baseRate.signum() <= 0
+                ? BigDecimal.ZERO
+                : request.vehicle().comercialValue().multiply(baseRate).setScale(2, RoundingMode.HALF_UP);
 
         return new Quotation(
-                customer,
-                vehicle,
-                coverageType,
+                request.customer(),
+                request.vehicle(),
+                request.coverageType(),
                 initial,
                 initial,
                 initial,
-                quotationDate,
+                referenceDate,
                 expiration,
-                List.of()
+                List.of("TASA_BASE")
         );
     }
 
-    public Quotation applyRateAdjustment(String ruleCode, BigDecimal rateDelta) {
-        DomainRequire.notNull(rateDelta, "La variación de tasa es obligatoria");
+    public boolean hasValidExpirationDate(LocalDate date, LocalDate expirationDate) {
+        if (date == null || expirationDate == null) {
+            return false;
+        }
+        return expirationDate.equals(date.plusDays(VALIDITY_DAYS));
+    }
 
-        return transformNetPremium(ruleCode, net -> net.multiply(BigDecimal.ONE.add(rateDelta)));
+    public Quotation applyRateAdjustment(String ruleCode, BigDecimal rateDelta) {
+        if (rateDelta == null) {
+            return this;
+        }
+
+        BigDecimal factor = BigDecimal.ONE.add(rateDelta);
+        return transformNetPremium(ruleCode, net -> net.multiply(factor));
     }
 
     public Quotation applyMultiplier(String ruleCode, BigDecimal multiplier) {
-        DomainRequire.greaterThanZero(multiplier, "La variación de tasa debe ser mayor a 0");
+        if (multiplier == null || multiplier.signum() <= 0) {
+            return this;
+        }
 
         return transformNetPremium(ruleCode, net -> net.multiply(multiplier));
     }
 
     public Quotation applyVat(String ruleCode, BigDecimal vatRate) {
-        DomainRequire.greaterThanZero(vatRate, "El IVA debe ser mayor a 0");
+        if (vatRate == null || vatRate.signum() <= 0) {
+            return this;
+        }
 
         String normalizeCode = DomainRequire.trimOrNull(ruleCode);
-        BigDecimal updateTotal = scale(netPremium.multiply(BigDecimal.ONE.add(vatRate)));
-
+        BigDecimal factor = BigDecimal.ONE.add(vatRate);
+        BigDecimal updateTotal = scale(netPremium.multiply(factor));
         return new Quotation(
                 customer,
                 vehicle,
@@ -87,8 +103,11 @@ public record Quotation(
     }
 
     private Quotation transformNetPremium(String ruleCode, Function<BigDecimal, BigDecimal> operation) {
-        String normalizeCode = DomainRequire.trimOrNull(ruleCode);
+        if (ruleCode == null || operation == null) {
+            return this;
+        }
 
+        String normalizeCode = ruleCode.trim();
         BigDecimal updateNet = scale(operation.apply(netPremium));
 
         return new Quotation(
@@ -111,17 +130,5 @@ public record Quotation(
     private List<String> appendRule(String rule) {
         return Stream.concat(this.appliedRules.stream(), Stream.of(rule))
                 .toList();
-    }
-
-    private static void validateExpirationDate(LocalDate date, LocalDate expirationDate) {
-        DomainRequire.notNull(expirationDate, "La fecha de vencimiento es obligatoria");
-        LocalDate expectedExpirationDate = date.plusDays(VALIDITY_DAYS);
-        if (!expirationDate.equals(expectedExpirationDate)) {
-            throw new IllegalArgumentException("La cotización solo es válida por %s días".formatted(VALIDITY_DAYS));
-        }
-    }
-
-    private static List<String> validateAppliedRules(List<String> value) {
-        return List.copyOf(value);
     }
 }

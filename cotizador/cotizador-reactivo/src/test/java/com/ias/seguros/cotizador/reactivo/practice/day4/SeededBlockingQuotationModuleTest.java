@@ -1,10 +1,12 @@
 package com.ias.seguros.cotizador.reactivo.practice.day4;
 
-import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
-import com.ias.seguros.cotizador.dominio.model.vehicle.type.Line;
-import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
+import com.ias.seguros.cotizador.dominio.model.Customer;
+import com.ias.seguros.cotizador.dominio.model.QuotationRequest;
+import com.ias.seguros.cotizador.dominio.model.type.CoverageType;
+import com.ias.seguros.cotizador.dominio.model.Vehicle;
+import com.ias.seguros.cotizador.dominio.model.type.LineType;
+import com.ias.seguros.cotizador.dominio.model.type.UsageType;
+import com.ias.seguros.cotizador.dominio.rule.SurchargeRuleEngine;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import reactor.blockhound.BlockHound;
@@ -20,60 +22,55 @@ import java.time.Duration;
 import java.time.LocalDate;
 
 class SeededBlockingQuotationModuleTest {
-
-    private final CoverageType coverageType = CoverageType.TERCEROS_BASICO;
-    private final LocalDate date = LocalDate.of(2026, 12, 15);
-    private final Customer customer = new Customer(
-            "123456789",
-            "Ana Gómez",
-            LocalDate.of(1990, 5, 10)
-    );
-    private final Vehicle vehicle = new Vehicle(
-            "ABC123",
-            "Mazda",
-            Line.AUTOMOVILES,
-            2022,
-            new BigDecimal("80000000"),
-            UsageType.PARTICULAR
-    );
-
     private final SeededBlockingQuotationModule module = new SeededBlockingQuotationModule();
+    private final LocalDate EVAL_DATE = LocalDate.of(2026, 12, 15);
+
+    private QuotationRequest buildQuotationRequest(LocalDate birthDate, BigDecimal commercialValue, CoverageType coverage) {
+        Customer customer = new Customer("123456789", "Ana Gómez", birthDate);
+        Vehicle vehicle = new Vehicle("ABC123", "Mazda", LineType.AUTOMOVILES, 2022, commercialValue, UsageType.PARTICULAR);
+        return new QuotationRequest(customer, vehicle, coverage);
+    }
 
     @BeforeAll
     static void installBlockHound() {
-        System.out.println("Hilo antes de BlockHound.install(): "+ Thread.currentThread().getName());
+        System.out.println("Hilo antes de BlockHound.install(): " + Thread.currentThread().getName());
         try {
             BlockHound.install();
             System.out.println("BlockHound.install() completó sin lanzar excepciones");
         } catch (Throwable t) {
-            System.out.println("Error al instalar BlockHound: "+t);
+            System.out.println("Error al instalar BlockHound: " + t);
             t.printStackTrace();
         }
     }
 
     @Test
     void shouldDetectBlockingSleep() {
-        StepVerifier.create(module.quotationWithSleep(customer, vehicle, coverageType, date))
+        QuotationRequest request = buildQuotationRequest(LocalDate.of(1990, 5, 10), new BigDecimal("80000000"), CoverageType.TERCEROS_BASICO);
+        BigDecimal BASE_RATE = SurchargeRuleEngine.DEFAULT_BASE_RATE;
+
+        StepVerifier.create(module.quotationWithSleep(request, BASE_RATE, EVAL_DATE))
                 .expectError(BlockingOperationError.class)
                 .verify(Duration.ofSeconds(3));
     }
 
     @Test
     void shouldDetectNestedBlockCall() {
+        QuotationRequest request = buildQuotationRequest(LocalDate.of(1990, 5, 10), new BigDecimal("80000000"), CoverageType.TERCEROS_BASICO);
         Mono<BigDecimal> rateMono = Mono.delay(Duration.ofMillis(20))
                 .map(ignored -> new BigDecimal("0.042"));
 
-        StepVerifier.create(module.quotationWithNestedBlock(customer, vehicle, coverageType, date, rateMono))
+        StepVerifier.create(module.quotationWithNestedBlock(request, rateMono, EVAL_DATE))
                 .expectError(IllegalStateException.class)
                 .verify(Duration.ofSeconds(3));
     }
 
     @Test
     void shouldDetectBlockingStreamRead() throws IOException {
+        QuotationRequest request = buildQuotationRequest(LocalDate.of(1990, 5, 10), new BigDecimal("80000000"), CoverageType.TERCEROS_BASICO);
         Path tempRate = Files.createTempFile("rate-", ".txt");
         Files.writeString(tempRate, "0.039");
 
-        StepVerifier.create(module.quotationFromRateFile(customer, vehicle, coverageType, date, tempRate))
+        StepVerifier.create(module.quotationFromRateFile(request, tempRate, EVAL_DATE))
                 .expectError(BlockingOperationError.class)
                 .verify(Duration.ofSeconds(3));
     }

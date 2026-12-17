@@ -1,11 +1,12 @@
 package com.ias.seguros.cotizador.dominio.benchmark;
 
-import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
-import com.ias.seguros.cotizador.dominio.model.vehicle.type.Line;
-import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
+import com.ias.seguros.cotizador.dominio.formatter.ValidatedQuotation;
+import com.ias.seguros.cotizador.dominio.model.Customer;
+import com.ias.seguros.cotizador.dominio.model.QuotationRequest;
+import com.ias.seguros.cotizador.dominio.model.type.CoverageType;
+import com.ias.seguros.cotizador.dominio.model.Vehicle;
+import com.ias.seguros.cotizador.dominio.model.type.LineType;
+import com.ias.seguros.cotizador.dominio.model.type.UsageType;
 import com.ias.seguros.cotizador.dominio.report.QuotationBatchAnalytics;
 import com.ias.seguros.cotizador.dominio.rule.SurchargeRuleEngine;
 import com.ias.seguros.cotizador.dominio.validation.ValidationResult;
@@ -27,13 +28,13 @@ public class QuotationStreamBenchmark {
     @Param({"100", "50000"})
     private int batchSize;
 
-    private List<Quotation> batch;
-    private LocalDate referenceDate;
+    private List<QuotationRequest> batch;
+    private final LocalDate EVAL_DATE = LocalDate.of(2026, 12, 3);
+    private final BigDecimal BASE_RATE = SurchargeRuleEngine.DEFAULT_BASE_RATE;
 
     @Setup
     public void setUp() {
-        referenceDate = LocalDate.of(2026, 12, 3);
-        Line[] lines = Line.values();
+        LineType[] lineTypes = LineType.values();
         UsageType[] usageTypes = UsageType.values();
         CoverageType[] coverageTypes = CoverageType.values();
 
@@ -50,30 +51,28 @@ public class QuotationStreamBenchmark {
                     Vehicle vehicle = new Vehicle(
                             "ABC123",
                             licensePlate,
-                            lines[i % lines.length],
+                            lineTypes[i % lineTypes.length],
                             1988 + (i % 38),
                             new BigDecimal(30_000_000L + (i % 100) * 1_000_000L),
                             usageTypes[i % usageTypes.length]
                     );
 
-                    return Quotation.initial(
+                    return new QuotationRequest(
                             customer,
                             vehicle,
-                            coverageTypes[i % coverageTypes.length],
-                            SurchargeRuleEngine.DEFAULT_BASE_RATE,
-                            referenceDate
+                            coverageTypes[i % coverageTypes.length]
                     );
                 })
                 .toList();
     }
 
     @Benchmark
-    public List<ValidationResult<Quotation>> sequentialStream() {
-        return QuotationBatchAnalytics.processBatchSequential(batch, referenceDate);
+    public List<ValidationResult<ValidatedQuotation>> sequentialStream() {
+        return QuotationBatchAnalytics.processBatchSequential(batch, BASE_RATE, EVAL_DATE);
     }
 
     @Benchmark
-    public List<ValidationResult<Quotation>> parallelStream() {
-        return QuotationBatchAnalytics.processBatchParallel(batch, referenceDate);
+    public List<ValidationResult<ValidatedQuotation>> parallelStream() {
+        return QuotationBatchAnalytics.processBatchParallel(batch, BASE_RATE, EVAL_DATE);
     }
 }

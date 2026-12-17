@@ -1,9 +1,8 @@
 package com.ias.seguros.cotizador.dominio;
 
-import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
+import com.ias.seguros.cotizador.dominio.model.Quotation;
+import com.ias.seguros.cotizador.dominio.model.QuotationRequest;
+import com.ias.seguros.cotizador.dominio.model.type.CoverageType;
 import com.ias.seguros.cotizador.dominio.report.BatchReport;
 import com.ias.seguros.cotizador.dominio.report.PremiumRange;
 import com.ias.seguros.cotizador.dominio.report.QuotationBatchAnalytics;
@@ -11,9 +10,11 @@ import com.ias.seguros.cotizador.dominio.rule.SurchargeRuleEngine;
 import com.ias.seguros.cotizador.dominio.util.DomainRequire;
 import com.ias.seguros.cotizador.dominio.validation.Error;
 import com.ias.seguros.cotizador.dominio.validation.Ok;
+import com.ias.seguros.cotizador.dominio.validation.ValidationFailure;
 import com.ias.seguros.cotizador.dominio.validation.ValidationResult;
-import com.ias.seguros.cotizador.dominio.validation.quotation.QuotationSummaryFormatter;
-import com.ias.seguros.cotizador.dominio.validation.quotation.QuotationValidator;
+import com.ias.seguros.cotizador.dominio.formatter.ValidatedQuotationFormatter;
+import com.ias.seguros.cotizador.dominio.validation.quotationrequest.QuotationRequestValidator;
+import com.ias.seguros.cotizador.dominio.formatter.ValidatedQuotation;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -25,37 +26,42 @@ public final class QuotationEngine {
     private QuotationEngine() {
     }
 
-    public static ValidationResult<Quotation> quotation(Customer customer, Vehicle vehicle, CoverageType coverageType, BigDecimal rate, LocalDate evaluationDate) {
+    public static ValidationResult<ValidatedQuotation> quotation(QuotationRequest request, BigDecimal rate, LocalDate evaluationDate) {
         DomainRequire.notNull(evaluationDate, "La fecha de evaluación es obligatoria");
 
-        Quotation initialQuotation = quotationInitial(customer, vehicle, coverageType, rate, evaluationDate);
-
-        return quotationValidationResult(initialQuotation, evaluationDate);
+        return quotationValidationResult(request, evaluationDate)
+                .flatMap(nonBlockingFailures -> {
+                    Quotation quotationInitial = quotationInitial(request, rate, evaluationDate);
+                    Quotation quotation = SurchargeRuleEngine.composeEngine(evaluationDate).apply(quotationInitial);
+                    return ValidationResult.ok(new ValidatedQuotation(quotation, nonBlockingFailures));
+                });
     }
 
-    public static QuotationSummary quotationAndDescribe(Customer customer, Vehicle vehicle, CoverageType coverageType, BigDecimal rate, LocalDate evaluationDate) {
+    public static QuotationSummary quotationAndDescribe(QuotationRequest request, BigDecimal rate, LocalDate evaluationDate) {
         DomainRequire.notNull(evaluationDate, "La fecha de evaluación es obligatoria");
 
-        Quotation initialQuotation = quotationInitial(customer, vehicle, coverageType, rate, evaluationDate);
+        Quotation initialQuotation = quotationInitial(request, rate, evaluationDate);
 
-        ValidationResult<Quotation> quotationResult = quotationValidationResult(initialQuotation, evaluationDate);
+        ValidationResult<ValidatedQuotation> quotationResult = quotation(request, rate, evaluationDate);
 
         return switch (quotationResult) {
-            case Ok<Quotation>(var evaluatedQuotation) ->
-                    new QuotationSummary(evaluatedQuotation, QuotationSummaryFormatter.format(quotationResult));
+            case Ok<ValidatedQuotation>(var evaluatedQuotation) ->
+                    new QuotationSummary(evaluatedQuotation.quotation(), ValidatedQuotationFormatter.format(quotationResult));
 
-            case Error<Quotation> ignored -> new QuotationSummary(initialQuotation, QuotationSummaryFormatter.format(quotationResult));
+            case Error<ValidatedQuotation> ignored -> new QuotationSummary(initialQuotation, ValidatedQuotationFormatter.format(quotationResult));
         };
     }
 
-    public static BatchReport processBatchReport(List<Quotation> quotations, LocalDate evaluationDate) {
-        DomainRequire.notNull(quotations, "La lista de cotizaciones es obligatoria");
+    public static BatchReport processBatchReport(List<QuotationRequest> quotationRequests, LocalDate evaluationDate) {
+        DomainRequire.notNull(quotationRequests, "La lista de cotizaciones es obligatoria");
         DomainRequire.notNull(evaluationDate, "La fecha de evaluación es obligatoria");
 
-        List<ValidationResult<Quotation>> results =
-                QuotationBatchAnalytics.processBatchSequential(quotations, evaluationDate);
+        BigDecimal rate = SurchargeRuleEngine.DEFAULT_BASE_RATE;
 
-        Map<Boolean, List<ValidationResult<Quotation>>> partitioned =
+        List<ValidationResult<ValidatedQuotation>> results =
+                QuotationBatchAnalytics.processBatchSequential(quotationRequests, rate, evaluationDate);
+
+        Map<Boolean, List<ValidationResult<ValidatedQuotation>>> partitioned =
                 QuotationBatchAnalytics.partitionByApproval(results);
 
         Map<CoverageType, BigDecimal> totalsByCoverage =
@@ -73,20 +79,17 @@ public final class QuotationEngine {
         );
     }
 
-    private static Quotation quotationInitial (Customer customer, Vehicle vehicle, CoverageType coverageType, BigDecimal rate, LocalDate evaluationDate){
-        DomainRequire.notNull(customer, "El cliente es obligatorio");
-        DomainRequire.notNull(vehicle, "El vehículo es obligatorio");
-        DomainRequire.notNull(coverageType, "La cobertura de la póliza es obligatoria");
+    private static Quotation quotationInitial (QuotationRequest request, BigDecimal rate, LocalDate evaluationDate){
+        DomainRequire.notNull(request, "La solicitud de cotización es obligatoria");
 
         BigDecimal baseRate = rate != null ? rate : SurchargeRuleEngine.DEFAULT_BASE_RATE;
 
-        return Quotation.initial(customer, vehicle, coverageType, baseRate, evaluationDate);
+        return Quotation.initial(request, baseRate, evaluationDate);
     }
 
-    private static ValidationResult<Quotation> quotationValidationResult (Quotation initialQuotation, LocalDate evaluationDate){
-        return QuotationValidator
-                .validate(initialQuotation, evaluationDate)
-                .map(SurchargeRuleEngine.composeEngine(evaluationDate));
+    private static ValidationResult<List<ValidationFailure>> quotationValidationResult (QuotationRequest request, LocalDate evaluationDate){
+        return QuotationRequestValidator
+                .validate(request, evaluationDate);
     }
 }
 

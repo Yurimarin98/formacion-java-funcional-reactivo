@@ -1,6 +1,6 @@
 package com.ias.seguros.cotizador.dominio.report;
 
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
+import com.ias.seguros.cotizador.dominio.model.type.CoverageType;
 import com.ias.seguros.cotizador.dominio.util.DomainRequire;
 
 import java.math.BigDecimal;

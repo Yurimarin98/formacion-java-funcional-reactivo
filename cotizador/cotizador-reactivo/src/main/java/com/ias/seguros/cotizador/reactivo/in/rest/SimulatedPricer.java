@@ -1,10 +1,8 @@
 package com.ias.seguros.cotizador.reactivo.in.rest;
 
 import com.ias.seguros.cotizador.dominio.QuotationEngine;
-import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
+import com.ias.seguros.cotizador.dominio.QuotationSummary;
+import com.ias.seguros.cotizador.dominio.model.QuotationRequest;
 import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
@@ -28,10 +26,11 @@ public class SimulatedPricer implements PricerPort {
     }
 
     @Override
-    public Mono<PremiumOffer> quotation(Customer customer, Vehicle vehicle, CoverageType coverageType) {
-        Quotation quotation = QuotationEngine.quotationAndDescribe(customer, vehicle, coverageType, rate, LocalDate.now()).quotation();
+    public Mono<PremiumOffer> quotation(QuotationRequest request, LocalDate referenceDate) {
+        QuotationSummary quotationSummary = QuotationEngine.quotationAndDescribe(request, rate, referenceDate);
+        BigDecimal premium = quotationSummary.quotation().totalPremium();
 
         return Mono.delay(delay)
-                .map(ignored -> PremiumOffer.normal(name, quotation.totalPremium(), quotation));
+                .map(ignored -> PremiumOffer.normal(name, premium, quotationSummary));
     }
 }

@@ -1,10 +1,11 @@
 package com.ias.seguros.cotizador.reactivo.flow.bestpremiumquotation.service;
 
-import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
-import com.ias.seguros.cotizador.dominio.model.vehicle.type.Line;
-import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
+import com.ias.seguros.cotizador.dominio.model.Customer;
+import com.ias.seguros.cotizador.dominio.model.QuotationRequest;
+import com.ias.seguros.cotizador.dominio.model.type.CoverageType;
+import com.ias.seguros.cotizador.dominio.model.Vehicle;
+import com.ias.seguros.cotizador.dominio.model.type.LineType;
+import com.ias.seguros.cotizador.dominio.model.type.UsageType;
 import com.ias.seguros.cotizador.reactivo.flow.bestpremiumquotation.BestPremiumQuotationService;
 import com.ias.seguros.cotizador.reactivo.in.rest.PricerPort;
 import com.ias.seguros.cotizador.reactivo.in.rest.SimulatedPricer;
@@ -18,6 +19,14 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BestPremiumQuotationServiceTest {
+    private final LocalDate EVAL_DATE = LocalDate.of(2026,12,17);
+
+    private QuotationRequest buildQuotationRequest(LocalDate birthDate, BigDecimal commercialValue, CoverageType coverage) {
+        var customer = new Customer("123456789", "Ana Gómez", birthDate);
+        var vehicle = new Vehicle("ABC123", "Mazda", LineType.AUTOMOVILES, 2022, commercialValue, UsageType.PARTICULAR);
+        return new QuotationRequest(customer, vehicle, coverage);
+    }
+
     @Test
     void shouldSelectLowestPremiumFromThreeParallelPricer() {
         PricerPort pricerA = new SimulatedPricer(
@@ -36,24 +45,15 @@ class BestPremiumQuotationServiceTest {
                 new BigDecimal("0.042")
         );
 
-        CoverageType coverageType = CoverageType.TERCEROS_BASICO;
-        Customer customer = new Customer(
-                "123456789",
-                "Ana Gómez",
-                LocalDate.of(1990, 5, 10)
-        );
-        Vehicle vehicle = new Vehicle(
-                "ABC123",
-                "Mazda",
-                Line.AUTOMOVILES,
-                2022,
+        QuotationRequest request = buildQuotationRequest(
+                LocalDate.of(1990, 5, 10),
                 new BigDecimal("80000000"),
-                UsageType.PARTICULAR
+                CoverageType.TERCEROS_BASICO
         );
 
         BestPremiumQuotationService service = new BestPremiumQuotationService(pricerA, pricerB, pricerC);
 
-        StepVerifier.withVirtualTime(()-> service.quotationBestPremium(customer, vehicle, coverageType))
+        StepVerifier.withVirtualTime(()-> service.quotationBestPremium(request, EVAL_DATE))
                 .thenAwait(Duration.ofMillis(150))
                 .assertNext(
                         best -> {

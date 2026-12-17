@@ -1,10 +1,8 @@
 package com.ias.seguros.cotizador.reactivo.in.rest;
 
 import com.ias.seguros.cotizador.dominio.QuotationEngine;
-import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
+import com.ias.seguros.cotizador.dominio.QuotationSummary;
+import com.ias.seguros.cotizador.dominio.model.QuotationRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Mono;
@@ -85,8 +83,8 @@ public class ResilientSimulatedPricer implements PricerPort {
     }
 
     @Override
-    public Mono<PremiumOffer> quotation(Customer customer, Vehicle vehicle, CoverageType coverageType) {
-        return Mono.defer(() -> attemptQuotation(customer, vehicle, coverageType)
+    public Mono<PremiumOffer> quotation(QuotationRequest request, LocalDate referenceDate) {
+        return Mono.defer(() -> attemptQuotation(request, referenceDate)
                 .retryWhen(Retry.backoff(maxRetries, initialBackoff)
                         .jitter(0.2)
                         .doBeforeRetry(signal -> log.warn(
@@ -102,11 +100,11 @@ public class ResilientSimulatedPricer implements PricerPort {
                             maxRetries,
                             error.getMessage()
                     );
-                    return Mono.just(buildDegradedOffer(customer, vehicle, coverageType));
+                    return Mono.just(buildDegradedOffer(request, referenceDate));
                 }));
     }
 
-    private Mono<PremiumOffer> attemptQuotation(Customer customer, Vehicle vehicle, CoverageType coverageType) {
+    private Mono<PremiumOffer> attemptQuotation(QuotationRequest request, LocalDate referenceDate) {
         return Mono.delay(latency)
                 .flatMap(ignored -> {
                     double roll = randomService.getAsDouble();
@@ -115,15 +113,17 @@ public class ResilientSimulatedPricer implements PricerPort {
                                 "Fallo simulado (30%) en " + name + "[roll=" + roll + "]"
                         ));
                     }
-                    Quotation quotation = QuotationEngine.quotationAndDescribe(customer, vehicle, coverageType, baseRate, LocalDate.now()).quotation();
+                    QuotationSummary quotationSummary = QuotationEngine.quotationAndDescribe(request, baseRate, referenceDate);
+                    BigDecimal premium = quotationSummary.quotation().totalPremium();
 
-                    return Mono.just(PremiumOffer.normal(name, quotation.totalPremium(), quotation));
+                    return Mono.just(PremiumOffer.normal(name, premium, quotationSummary));
                 });
     }
 
-    private PremiumOffer buildDegradedOffer(Customer customer, Vehicle vehicle, CoverageType coverageType) {
-        Quotation quotation = QuotationEngine.quotationAndDescribe(customer, vehicle, coverageType, degradedRate, LocalDate.now()).quotation();
+    private PremiumOffer buildDegradedOffer(QuotationRequest request, LocalDate referenceDate) {
+        QuotationSummary quotationSummary = QuotationEngine.quotationAndDescribe(request, degradedRate, referenceDate);
+        BigDecimal premium = quotationSummary.quotation().totalPremium();
 
-        return PremiumOffer.degraded(name, quotation.totalPremium(), quotation);
+        return PremiumOffer.degraded(name, premium, quotationSummary);
     }
 }

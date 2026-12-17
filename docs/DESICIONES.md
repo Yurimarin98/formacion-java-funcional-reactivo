@@ -101,17 +101,17 @@
     1. *Lanzar excepciones personalizadas (`BusinessException`) para cualquier fallo:*
         - **Pros:** Flujo imperativo simple con un único mecanismo de interrupción.
         - **Contras:** Usa excepciones para flujo normal de negocio, oculta los errores en la firma de los métodos y corta la evaluación en el primer fallo sin acumular todos los motivos de rechazo.
-    2. *Doble nivel: `DomainRequire` en constructores compactos + tipo algebraico `ValidationResult<T>` (`Ok` / `Error`) en `QuotationValidator`:*
+    2. *Doble nivel: `DomainRequire` en constructores compactos + tipo algebraico `ValidationResult<T>` (`Ok` / `Error`) en `QuotationRequestValidator`:*
         - **Pros:** Mantiene las invariantes técnicas protegidas con *Fail-Fast* mientras expresa explícitamente en la firma los posibles rechazos de negocio, acumulando todos los fallos sin lanzar excepciones.
         - **Contras:** Requiere encadenar operaciones mediante `map`, `flatMap` y consumir resultados con `switch` exhaustivo.
-- **Decisión:** Reservar las excepciones (`DomainRequire`) únicamente para contratos rotos e invariantes de construcción, y modelar todas las reglas de elegibilidad comercial en `QuotationValidator` devolviendo `ValidationResult<Quotation>` (una `sealed interface` con `Ok` y `Error` en archivos separados dentro del paquete `validation`).
+- **Decisión:** Reservar las excepciones (`DomainRequire`) únicamente para contratos rotos e invariantes de construcción, y modelar todas las reglas de elegibilidad comercial en `QuotationRequestValidator` devolviendo `ValidationResult<Quotation>` (una `sealed interface` con `Ok` y `Error` en archivos separados dentro del paquete `validation`).
 - **Por qué:** Evita el antipatrón de excepciones como control de flujo, obliga al compilador a verificar ambos caminos (`Ok` y `Error`) y permite devolver el detalle completo de rechazos en una sola pasada.
 - **Consecuencias y trade-offs:**
     - **Gano:** Contratos explícitos en tiempo de compilación, acumulación completa de errores de negocio y compatibilidad natural con futuros flujos reactivos.
     - **Sacrifico:** Mayor ceremoniosidad al transformar valores envueltos en `ValidationResult` en lugar de operar directamente sobre `Quotation`.
     - **Deuda aceptada:** Colisión de nombre de `Error` con `java.lang.Error` cuando se importa desde otros paquetes (requiere import explícito).
 - **Dónde se ve:** Paquete `dominio.validation` (`ValidationResult`, `Ok`, `Error`, `ValidationFailure`,
-  `QuotationValidator`, `QuotationSummaryFormatter`).
+  `QuotationRequestValidator`, `ValidatedQuotationFormatter`).
 
 ---
 
@@ -123,16 +123,16 @@
     1. *Calcular primero la prima total y validar reglas de suscripción al final:*
         - **Pros:** Permite mostrar al cliente cuánto habría costado su póliza antes de rechazarla.
         - **Contras:** Ejecuta cómputo innecesario sobre solicitudes inválidas y expone el motor de reglas a casos borde fuera de política (ej. fechas futuras o valores fuera de rango).
-    2. *Validar elegibilidad primero con `QuotationValidator` y encadenar `SurchargeRuleEngine` vía `.map(...)`:*
+    2. *Validar elegibilidad primero con `QuotationRequestValidator` y encadenar `SurchargeRuleEngine` vía `.map(...)`:*
         - **Pros:** Cortocircuita el cálculo de tarifas automáticamente cuando `ValidationResult` es `Error`, garantizando que el motor solo reciba cotizaciones elegibles.
         - **Contras:** Las cotizaciones rechazadas conservan su prima base inicial sin recargos calculados en el `QuotationSummary`.
-- **Decisión:** Ejecutar `QuotationValidator.validate(...)` antes de `SurchargeRuleEngine.composeEngine(...)`, conectando ambos pasos mediante `ValidationResult.map(...)` y encapsulando la salida en el record `QuotationSummary(quotation, description)`.
+- **Decisión:** Ejecutar `QuotationRequestValidator.validate(...)` antes de `SurchargeRuleEngine.composeEngine(...)`, conectando ambos pasos mediante `ValidationResult.map(...)` y encapsulando la salida en el record `QuotationSummary(quotation, description)`.
 - **Por qué:** Aplica el principio *Fail-Fast* funcional, evita cómputo innecesario en lotes con rechazos y mantiene desacopladas las reglas de suscripción de las reglas de tarificación.
 - **Consecuencias y trade-offs:**
     - **Gano:** Eficiencia en el pipeline de cotización, separación limpia de responsabilidades y trazabilidad clara entre cotización inicial y tarifada.
     - **Sacrifico:** No se calculan recargos sobre cotizaciones rechazadas.
     - **Deuda aceptada:** Ninguna.
-- **Dónde se ve:** `QuotationSummaryFormatter.quoteAndDescribe` y `QuotationBatchAnalytics.processBatch*`.
+- **Dónde se ve:** `ValidatedQuotationFormatter.quoteAndDescribe` y `QuotationBatchAnalytics.processBatch*`.
 
 ---
 

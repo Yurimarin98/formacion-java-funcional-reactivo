@@ -1,56 +1,39 @@
-package com.ias.seguros.cotizador.dominio.validation.quotation;
+package com.ias.seguros.cotizador.dominio.validation.quotationrequest;
 
-import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
-import com.ias.seguros.cotizador.dominio.model.vehicle.type.Line;
-import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
-import com.ias.seguros.cotizador.dominio.rule.SurchargeRuleEngine;
+import com.ias.seguros.cotizador.dominio.model.Customer;
+import com.ias.seguros.cotizador.dominio.model.QuotationRequest;
+import com.ias.seguros.cotizador.dominio.model.type.CoverageType;
+import com.ias.seguros.cotizador.dominio.model.Vehicle;
+import com.ias.seguros.cotizador.dominio.model.type.LineType;
+import com.ias.seguros.cotizador.dominio.model.type.UsageType;
 import com.ias.seguros.cotizador.dominio.validation.Ok;
 import com.ias.seguros.cotizador.dominio.validation.Error;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class QuotationValidatorTest {
+class QuotationRequestValidatorTest {
     private static final LocalDate EVAL_DATE = LocalDate.of(2026, 12, 3);
 
-    private Quotation createQuotation(
+    private QuotationRequest buildQuotationRequest(
             LocalDate birthDate,
             int modelYear,
             BigDecimal commercialValue,
             UsageType usageType,
             CoverageType coverageType
     ) {
-        var customer = new Customer(
-                "123456789",
-                "Ana Gómez",
-                birthDate
-        );
-        var vehicle = new Vehicle(
-                "ABC123",
-                "Mazda",
-                Line.AUTOMOVILES,
-                modelYear,
-                commercialValue,
-                usageType
-        );
-        return Quotation.initial(
-                customer,
-                vehicle,
-                coverageType,
-                SurchargeRuleEngine.DEFAULT_BASE_RATE,
-                EVAL_DATE
-        );
+        Customer customer = new Customer("123456789", "Ana Gómez", birthDate);
+        Vehicle vehicle = new Vehicle("ABC123", "Mazda", LineType.AUTOMOVILES, modelYear, commercialValue, usageType);
+        return new QuotationRequest(customer, vehicle, coverageType);
     }
 
     @Test
     void shouldReturnOkWhenAllRulesPass() {
-        var quotation = createQuotation(
+        QuotationRequest request = buildQuotationRequest(
                 LocalDate.of(1990, 5, 10),
                 2022,
                 new BigDecimal("80000000"),
@@ -58,15 +41,15 @@ class QuotationValidatorTest {
                 CoverageType.TODO_RIESGO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(request, EVAL_DATE);
 
         var ok = assertInstanceOf(Ok.class, result);
-        assertEquals(quotation, ok.value());
+        assertEquals(List.of(), ok.value());
     }
 
     @Test
     void shouldReturnErrorWhenDriverIsUnder18() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(2010, 5, 10),
                 2022,
                 new BigDecimal("80000000"),
@@ -74,7 +57,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -83,7 +66,7 @@ class QuotationValidatorTest {
 
     @Test
     void shouldAcceptDriverExactly18YearsOld() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 EVAL_DATE.minusYears(18),
                 2022,
                 new BigDecimal("80000000"),
@@ -91,14 +74,14 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         assertInstanceOf(Ok.class, result);
     }
 
     @Test
     void shouldReturnErrorWhenVehicleModelYearIsBefore1990() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(1990, 5, 10),
                 1989,
                 new BigDecimal("80000000"),
@@ -106,7 +89,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -115,7 +98,7 @@ class QuotationValidatorTest {
 
     @Test
     void shouldAcceptVehicleModelYearEqualTo1990() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(1990, 5, 10),
                 1990,
                 new BigDecimal("80000000"),
@@ -123,14 +106,14 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         assertInstanceOf(Ok.class, result);
     }
 
     @Test
     void shouldReturnErrorWhenVehicleIsTooOldForFullCoverage() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(1990, 5, 10),
                 2010,
                 new BigDecimal("80000000"),
@@ -138,7 +121,7 @@ class QuotationValidatorTest {
                 CoverageType.TODO_RIESGO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -147,7 +130,7 @@ class QuotationValidatorTest {
 
     @Test
     void shouldAcceptFullCoverageWhenVehicleIsExactly15YearsOld() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(1990, 5, 10),
                 2011,
                 new BigDecimal("80000000"),
@@ -155,14 +138,14 @@ class QuotationValidatorTest {
                 CoverageType.TODO_RIESGO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         assertInstanceOf(Ok.class, result);
     }
 
     @Test
     void shouldReturnErrorWhenCommercialValueExceedsLimit() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(1990, 5, 10),
                 2022,
                 new BigDecimal("500000001"),
@@ -170,7 +153,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -179,7 +162,7 @@ class QuotationValidatorTest {
 
     @Test
     void shouldAcceptCommercialValueEqualToMaxLimit() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(1990, 5, 10),
                 2022,
                 new BigDecimal("500000000"),
@@ -187,14 +170,14 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         assertInstanceOf(Ok.class, result);
     }
 
     @Test
     void shouldReturnErrorWhenCommercialVehicleHasThirdPartyCoverage() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(1990, 5, 10),
                 2022,
                 new BigDecimal("80000000"),
@@ -202,7 +185,7 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         Error<?> error = assertInstanceOf(Error.class, result);
         assertEquals(1, error.failures().size());
@@ -211,7 +194,7 @@ class QuotationValidatorTest {
 
     @Test
     void shouldAccumulateMultipleValidationFailuresWithoutShortCircuiting() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(2010, 5, 10),
                 1985,
                 new BigDecimal("600000000"),
@@ -219,7 +202,7 @@ class QuotationValidatorTest {
                 CoverageType.TODO_RIESGO
         );
 
-        var result = QuotationValidator.validate(quotation, EVAL_DATE);
+        var result = QuotationRequestValidator.validate(quotation, EVAL_DATE);
 
         var error = assertInstanceOf(Error.class, result);
         assertEquals(4, error.failures().size());
@@ -228,7 +211,7 @@ class QuotationValidatorTest {
 
     @Test
     void shouldThrowExceptionWhenEvaluationDateIsNull() {
-        var quotation = createQuotation(
+        var quotation = buildQuotationRequest(
                 LocalDate.of(1990, 5, 10),
                 2022,
                 new BigDecimal("80000000"),
@@ -236,6 +219,6 @@ class QuotationValidatorTest {
                 CoverageType.TERCEROS_BASICO
         );
 
-        assertThrows(RuntimeException.class, () -> QuotationValidator.validate(quotation, null));
+        assertThrows(RuntimeException.class, () -> QuotationRequestValidator.validate(quotation, null));
     }
 }

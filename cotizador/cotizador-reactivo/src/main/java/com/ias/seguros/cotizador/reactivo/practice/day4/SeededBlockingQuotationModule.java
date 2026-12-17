@@ -1,10 +1,8 @@
 package com.ias.seguros.cotizador.reactivo.practice.day4;
 
-import com.ias.seguros.cotizador.dominio.model.customer.Customer;
-import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.Vehicle;
-import com.ias.seguros.cotizador.dominio.rule.SurchargeRuleEngine;
+import com.ias.seguros.cotizador.dominio.QuotationEngine;
+import com.ias.seguros.cotizador.dominio.QuotationSummary;
+import com.ias.seguros.cotizador.dominio.model.QuotationRequest;
 import com.ias.seguros.cotizador.reactivo.in.rest.PremiumOffer;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -16,40 +14,41 @@ import java.time.LocalDate;
 
 public class SeededBlockingQuotationModule {
     // BLOQUEO 1: Thread.sleep en un flujo que corre en Schedulers.parallel()
-    public Mono<PremiumOffer> quotationWithSleep(Customer customer, Vehicle vehicle, CoverageType coverageType, LocalDate date) {
+    public Mono<PremiumOffer> quotationWithSleep(QuotationRequest request, BigDecimal rate, LocalDate referenceDate) {
 
-        return Mono.just(Quotation.initial(customer, vehicle, coverageType, SurchargeRuleEngine.DEFAULT_BASE_RATE, date))
+        return Mono.just(request)
                 .publishOn(Schedulers.parallel())
-                .map(q -> {
+                .map(r -> {
                     sleepUnchecked(80L);
-                    BigDecimal premium = q.totalPremium();
-                    return PremiumOffer.normal("Tarifador-Sleep", premium, q);
+                    QuotationSummary quotationSummary = QuotationEngine.quotationAndDescribe(r, rate, referenceDate);
+                    BigDecimal premium = quotationSummary.quotation().totalPremium();
+                    return PremiumOffer.normal("Tarifador-Sleep", premium, quotationSummary);
                 });
     }
 
     // BLOQUEO 2: llamada .block() dentro de un pipeline reactivo
-    public Mono<PremiumOffer> quotationWithNestedBlock(Customer customer, Vehicle vehicle, CoverageType coverageType, LocalDate date, Mono<BigDecimal> remoteRateMono) {
-        return Mono.just(Quotation.initial(customer, vehicle, coverageType, null, date))
+    public Mono<PremiumOffer> quotationWithNestedBlock(QuotationRequest request, Mono<BigDecimal> remoteRateMono, LocalDate referenceDate) {
+        return Mono.just(request)
                 .publishOn(Schedulers.parallel())
-                .map(q -> {
+                .map(r -> {
                     BigDecimal rate = remoteRateMono.block();
-                    Quotation quotation = Quotation.initial(q.customer(), q.vehicle(), q.coverageType(), rate, date);
-                    BigDecimal premium = quotation.totalPremium();
-                    return PremiumOffer.normal("Tarifador-Block", premium, quotation);
+                    QuotationSummary quotationSummary = QuotationEngine.quotationAndDescribe(r, rate, referenceDate);
+                    BigDecimal premium = quotationSummary.quotation().totalPremium();
+                    return PremiumOffer.normal("Tarifador-Block", premium, quotationSummary);
                 });
     }
 
     // BLOQUEO 3: lectura de archivo (I/O) bloqueante
-    public Mono<PremiumOffer> quotationFromRateFile(Customer customer, Vehicle vehicle, CoverageType coverageType, LocalDate date, Path rateFile) {
-        return Mono.just(Quotation.initial(customer, vehicle, coverageType, null, date))
+    public Mono<PremiumOffer> quotationFromRateFile(QuotationRequest request, Path rateFile, LocalDate referenceDate) {
+        return Mono.just(request)
                 .publishOn(Schedulers.parallel())
-                .map(q -> {
+                .map(r -> {
                     sleepUnchecked(80L);
                     String content = readFileUnchecked(rateFile);
                     BigDecimal rate = new BigDecimal(content.trim());
-                    Quotation quotation = Quotation.initial(q.customer(), q.vehicle(), q.coverageType(), rate, date);
-                    BigDecimal premium = quotation.totalPremium();
-                    return PremiumOffer.normal("Tarifador-Block", premium, quotation);
+                    QuotationSummary quotationSummary = QuotationEngine.quotationAndDescribe(r, rate, referenceDate);
+                    BigDecimal premium = quotationSummary.quotation().totalPremium();
+                    return PremiumOffer.normal("Tarifador-Archivo", premium, quotationSummary);
                 });
     }
 

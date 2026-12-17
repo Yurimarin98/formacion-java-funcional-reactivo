@@ -1,8 +1,8 @@
 package com.ias.seguros.cotizador.dominio.rule;
 
-import com.ias.seguros.cotizador.dominio.model.quotation.Quotation;
-import com.ias.seguros.cotizador.dominio.model.quotation.type.CoverageType;
-import com.ias.seguros.cotizador.dominio.model.vehicle.type.UsageType;
+import com.ias.seguros.cotizador.dominio.model.Quotation;
+import com.ias.seguros.cotizador.dominio.model.type.CoverageType;
+import com.ias.seguros.cotizador.dominio.model.type.UsageType;
 import com.ias.seguros.cotizador.dominio.util.DomainRequire;
 
 import java.math.BigDecimal;

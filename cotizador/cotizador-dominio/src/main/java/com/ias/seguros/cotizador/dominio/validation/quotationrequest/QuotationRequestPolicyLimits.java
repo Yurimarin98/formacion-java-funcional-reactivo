@@ -1,15 +1,15 @@
-package com.ias.seguros.cotizador.dominio.validation.quotation;
+package com.ias.seguros.cotizador.dominio.validation.quotationrequest;
 
 import java.math.BigDecimal;
 
-public record QuotationPolicyLimits(
+public record QuotationRequestPolicyLimits(
         int minDriverAge,
         int minVehicleModelYear,
         int maxVehicleAgeForFullCoverage,
         BigDecimal minCommercialValue,
         BigDecimal maxCommercialValue
 ) {
-    public static final QuotationPolicyLimits DEFAULT = new QuotationPolicyLimits(
+    public static final QuotationRequestPolicyLimits DEFAULT = new QuotationRequestPolicyLimits(
             18,
             1990,
             15,
